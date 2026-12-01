@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เครปญี่ปุ่นนายตัว T</title>
+  <style>
+    * { box-sizing: border-box; font-family: sans-serif; }
+    body { margin: 0; background: #14110f; color: #fff7ed; padding: 16px; }
+    .box { max-width: 640px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 22px; color: #fbbf24; }
+    .sub { color: #d6c7b2; font-size: 14px; margin-bottom: 14px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab { flex: 1; padding: 10px; border: 1px solid #44382c; border-radius: 10px; background: #221c17; color: #fff7ed; font-weight: bold; cursor: pointer; }
+    .tab.active { background: #f59e0b; color: #14110f; border-color: #f59e0b; }
+    .card { background: #221c17; border: 1px solid #3b3026; border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .item { display: flex; align-items: center; gap: 8px; background: #2d251e; padding: 10px; border-radius: 10px; border: 1px solid #46392d; cursor: pointer; font-size: 14px; }
+    input[type="text"], textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #46392d; background: #181410; color: #fff; margin-top: 6px; }
+    .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; background: #22c55e; color: #052e16; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 8px; }
+    .total { font-size: 18px; font-weight: bold; color: #fbbf24; margin: 10px 0; }
+    .order { background: #2a221b; border-left: 4px solid #f59e0b; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .done-btn { padding: 6px 12px; border: none; border-radius: 8px; background: #ef4444; color: #fff; font-weight: bold; cursor: pointer; margin-top: 8px; }
+    .hide { display: none; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>เครปญี่ปุ่นนายตัว T</h1>
+    <div class="sub">บุฟเฟต์ 35 บาท • ไข่ไก่ +10 บาท</div>
+
+    <div class="tabs">
+      <button id="t-cust" class="tab active" onclick="switchTab('cust')">หน้าสั่งลูกค้า</button>
+      <button id="t-shop" class="tab" onclick="switchTab('shop')">หน้าจอร้าน (<span id="cnt">0</span>)</button>
+    </div>
+
+    <div id="view-cust">
+      <div class="card">
+        <label>ชื่อลูกค้า / คิว *</label>
+        <input id="cust-name" type="text" placeholder="เช่น คุณต้น / พี่เอ" />
+      </div>
+
+      <div class="card">
+        <strong>ไข่ไก่ (+10 บาท)</strong>
+        <div class="grid">
+          <label class="item"><input id="egg" type="checkbox" onchange="calcPrice()" /> ใส่ไข่ไก่ (+10฿)</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>ไส้หวาน (รวมอยู่ในบุฟเฟต์ 35 บาท)</strong>
+        <div class="grid" id="sweet-list"></div>
+      </div>
+
+      <div class="card">
+        <strong>ไส้คาว (รวมอยู่ในบุฟเฟต์ 35 บาท)</strong>
+        <div class="grid" id="savory-list"></div>
+      </div>
+
+      <div class="card">
+        <strong>ซอส & ท็อปปิ้ง / หมายเหตุ</strong>
+        <div class="grid" id="sauce-list"></div>
+        <textarea id="note" rows="2" placeholder="ระบุเพิ่มเติม เช่น ไม่เอาซอส / แยกซอส"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="total">ราคารวม: <span id="price">35</span> บาท</div>
+        <button class="btn" onclick="submitOrder()">ส่งออเดอร์</button>
+      </div>
+    </div>
+
+    <div id="view-shop" class="hide">
+      <div id="order-list"></div>
+    </div>
+  </div>
+
+  <script>
+    const sweets = ['ฝอยทอง', 'กล้วยหอม', 'สตอเบอร์รี่', 'ช็อกโกแลต', 'นมข้น', 'โอริโอ้', 'มะพร้าวอ่อน', 'เยลลี่'];
+    const savories = ['แฮม', 'ไส้กรอก', 'ปูอัด', 'หมูหยอง', 'ทูน่า', 'ชีส', 'ข้าวโพด', 'สาหร่าย'];
+    const sauces = ['ซอส Special', 'ซอสมะเขือเทศ', 'มายองเนส', 'พริกไทยดำ'];
+
+    function renderChecks(list, targetId) {
+      const el = document.getElementById(targetId);
+      el.innerHTML = list.map(name =>
+        `<label class="item"><input type="checkbox" class="pick" value="${name}" /> ${name}</label>`
+      ).join('');
+    }
+
+    function calcPrice() {
+      const hasEgg = document.getElementById('egg').checked;
+      document.getElementById('price').innerText = hasEgg ? 45 : 35;
+    }
+
+    function switchTab(tab) {
+      document.getElementById('view-cust').classList.toggle('hide', tab !== 'cust');
+      document.getElementById('view-shop').classList.toggle('hide', tab !== 'shop');
+      document.getElementById('t-cust').classList.toggle('active', tab === 'cust');
+      document.getElementById('t-shop').classList.toggle('active', tab === 'shop');
+      if (tab === 'shop') renderOrders();
+    }
+
+    function getOrders() {
+      return JSON.parse(localStorage.getItem('crepe_t_orders') || '[]');
+    }
+
+    function saveOrders(arr) {
+      localStorage.setItem('crepe_t_orders', JSON.stringify(arr));
+      document.getElementById('cnt').innerText = arr.length;
+    }
+
+    function submitOrder() {
+      const name = document.getElementById('cust-name').value.trim();
+      if (!name) {
+        alert('กรุณากรอกชื่อลูกค้าก่อนครับ');
+        return;
+      }
+      const picks = [...document.querySelectorAll('.pick:checked')].map(i => i.value);
+      const egg = document.getElementById('egg').checked;
+      const note = document.getElementById('note').value.trim();
+      const total = egg ? 45 : 35;
+
+      const orders = getOrders();
+      orders.push({
+        id: Date.now(),
+        name,
+        egg,
+        picks,
+        note,
+        total,
+        time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+      });
+      saveOrders(orders);
+
+      document.getElementById('cust-name').value = '';
+      document.getElementById('egg').checked = false;
+      document.getElementById('note').value = '';
+      document.querySelectorAll('.pick:checked').forEach(i => i.checked = false);
+      calcPrice();
+      alert('ส่งออเดอร์เรียบร้อยแล้วครับ!');
+    }
+
+    function finishOrder(id) {
+      const next = getOrders().filter(o => o.id !== id);
+      saveOrders(next);
+      renderOrders();
+    }
+
+    function renderOrders() {
+      const orders = getOrders();
+      document.getElementById('cnt').innerText = orders.length;
+      const wrap = document.getElementById('order-list');
+      if (!orders.length) {
+        wrap.innerHTML = '<div class="card">ยังไม่มีออเดอร์ค้างอยู่ครับ</div>';
+        return;
+      }
+      wrap.innerHTML = orders.map((o, idx) => `
+        <div class="order">
+          <div><strong>คิวที่ ${idx + 1} — ${o.name}</strong> (${o.time}) • <strong>${o.total} บาท</strong></div>
+          <div style="margin-top:6px;">${o.egg ? '• <strong>ไข่ไก่ (+10฿)</strong><br>' : ''}${o.picks.length ? '• ' + o.picks.join(', ') : '• แป้งเปล่า'}</div>
+          ${o.note ? `<div style="margin-top:6px;color:#fbbf24;">หมายเหตุ: ${o.note}</div>` : ''}
+          <button class="done-btn" onclick="finishOrder(${o.id})">ทำเสร็จแล้ว / เคลียร์คิว</button>
+        </div>
+      `).join('');
+    }
+
+    renderChecks(sweets, 'sweet-list');
+    renderChecks(savories, 'savory-list');
+    renderChecks(sauces, 'sauce-list');
+    saveOrders(getOrders());
+  </script>
+</body>
+</html>
